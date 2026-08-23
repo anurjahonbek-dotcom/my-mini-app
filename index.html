@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mening Mini App'im</title>
-    <!-- Telegram Web App JS kutubxonasi -->
+    <title>English Quiz Mini App</title>
+    <!-- Telegram Web App Script -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         body {
@@ -12,54 +12,75 @@
             background-color: var(--tg-theme-bg-color, #ffffff);
             color: var(--tg-theme-text-color, #000000);
             margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 80vh;
-            text-align: center;
+            padding: 16px;
         }
-        h1 {
-            font-size: 24px;
+        .container { max-width: 600px; margin: auto; }
+        .question-box { font-size: 18px; font-weight: bold; margin-bottom: 20px; }
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
             margin-bottom: 10px;
-        }
-        p {
-            font-size: 16px;
-            color: var(--tg-theme-hint-color, #707579);
-        }
-        button {
             background-color: var(--tg-theme-button-color, #2481cc);
             color: var(--tg-theme-button-text-color, #ffffff);
             border: none;
-            padding: 12px 24px;
-            font-size: 16px;
             border-radius: 8px;
+            font-size: 16px;
             cursor: pointer;
-            margin-top: 20px;
+            text-align: left;
         }
+        .option-btn:hover { opacity: 0.9; }
     </style>
 </head>
 <body>
-
-    <h1 id="greeting">Salom! 👋</h1>
-    <p>Bu sizning ilk Telegram Mini App ilovangiz.</p>
-    <button onclick="showAlert()">Bos Meni!</button>
+    <div class="container">
+        <h2>🇬🇧 English Quiz</h2>
+        <div id="game-container">
+            <div class="question-box" id="question-text">Yuklanmoqda...</div>
+            <div id="options-container"></div>
+        </div>
+    </div>
 
     <script>
-        // Telegram Web App obyektini chaqirish
-        let tg = window.Telegram.WebApp;
-        tg.expand(); // Ilovani to'liq ekranga ochish
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Mini App oynasini to'liq ochish
 
-        // Agar foydalanuvchi Telegramdan kirgan bo'lsa, uning ismini chiqarish
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            let firstName = tg.initDataUnsafe.user.first_name;
-            document.getElementById("greeting").innerText = `Salom, ${firstName}! 👋`;
+        let currentLevel = 1;
+        let questions = [];
+        let currentIndex = 0;
+        let score = 0;
+
+        async function loadQuestions() {
+            let response = await fetch(`/api/get_questions?level=${currentLevel}`);
+            let data = await response.json();
+            questions = data.questions;
+            showQuestion();
         }
 
-        function showAlert() {
-            tg.showAlert("Tabriklayman! Siz Telegram Mini App ichida tugmani bosdingiz 🚀");
+        function showQuestion() {
+            if (currentIndex >= questions.length) {
+                document.getElementById('game-container').innerHTML = `<h3>Test yakunlandi! To'g'ri javoblar: ${score}/${questions.length}</h3>`;
+                return;
+            }
+            let q = questions[currentIndex];
+            document.getElementById('question-textinnerText = `[${currentIndex + 1}/10] ${q.question}`;
+            
+            let optionsHtml = '';
+            q.options.forEach(opt => {
+                optionsHtml += `<button class="option-btn" onclick="checkAnswer('${opt}', '${q.correct}')">${opt}</button>`;
+            });
+            document.getElementById('options-container').innerHTML = optionsHtml;
         }
+
+        function checkAnswer(selected, correct) {
+            if (selected === correct) {
+                score++;
+            }
+            currentIndex++;
+            showQuestion();
+        }
+
+        loadQuestions();
     </script>
 </body>
 </html>
